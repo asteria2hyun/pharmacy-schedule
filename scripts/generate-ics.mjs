@@ -5,7 +5,7 @@
 // 실행: node scripts/generate-ics.mjs
 // 출력: 저장소 루트에 schedule.ics + ics/ 폴더(직원별)
 
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 
 const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
 const KEY = "sb_publishable_k8EqPOzPYr6itPaOgFYwCA_39-Zi182"; // 공개 읽기 키
@@ -38,7 +38,38 @@ function kstToUtcStamp(dateStr, h) {
   );
 }
 
-function buildIcs(db, filterName) {
+const ALL_DAY_DISPLAY_MARKER = "X-PHARMACY-DISPLAY:ALLDAY-WITH-TIME";
+
+function readPersonalDisplayOptions(filePath) {
+  let existing;
+  try {
+    existing = readFileSync(filePath, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+  const header = existing.replace(/\r?\n[ \t]/g, "").split(/\r?\nBEGIN:VEVENT(?:\r?\n|$)/, 1)[0];
+  return { allDayWithTime: header.split(/\r?\n/).includes(ALL_DAY_DISPLAY_MARKER) };
+}
+
+function dateStamp(dateStr, dayOffset = 0) {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + dayOffset));
+  return date.getUTCFullYear() + pad(date.getUTCMonth() + 1) + pad(date.getUTCDate());
+}
+
+function timeLabel(hour) {
+  const minutes = ((Math.round(hour * 60) % 1440) + 1440) % 1440;
+  return pad(Math.floor(minutes / 60)) + ":" + pad(minutes % 60);
+}
+
+function shortTimeLabel(hour) {
+  const [hours, minutes] = timeLabel(hour).split(":");
+  return String(Number(hours) % 12 || 12) + (minutes === "00" ? "" : ":" + minutes);
+}
+
+function buildIcs(db, filterName, displayOptions = {}) {
+  const allDayWithTime = Boolean(filterName && displayOptions.allDayWithTime);
   const empName = {};
   (db.employees || []).forEach((e) => { empName[e.id] = e.name; });
   const lines = [];
@@ -49,13 +80,26 @@ function buildIcs(db, filterName) {
   lines.push("METHOD:PUBLISH");
   lines.push("X-WR-CALNAME:" + icsEscape(filterName ? filterName + " 근무" : "약국 근무표"));
   lines.push("X-WR-TIMEZONE:Asia/Seoul");
+  if (allDayWithTime) lines.push(ALL_DAY_DISPLAY_MARKER);
 
-  function addEvent(uid, date, start, end, title) {
+  function addEvent(uid, date, start, end, title, isStaff = false) {
     lines.push("BEGIN:VEVENT");
     lines.push("UID:" + uid + "@pharmacy-schedule");
     lines.push("DTSTAMP:" + kstToUtcStamp(date, 0));
-    lines.push("DTSTART:" + kstToUtcStamp(date, start));
-    lines.push("DTEND:" + kstToUtcStamp(date, end));
+    if (allDayWithTime) {
+      lines.push("DTSTART;VALUE=DATE:" + dateStamp(date));
+      lines.push("DTEND;VALUE=DATE:" + dateStamp(date, 1));
+      lines.push("SEQUENCE:1");
+      title = isStaff
+        ? "근무(직원) " + timeLabel(start) + "~" + timeLabel(end)
+        : "근무 " + shortTimeLabel(start) + "-" + shortTimeLabel(end);
+      lines.push("DESCRIPTION:" + icsEscape("실제 근무시간 " + timeLabel(start) + "~" + timeLabel(end) + " (Asia/Seoul)"));
+      lines.push("X-PHARMACY-WORK-START:" + kstToUtcStamp(date, start));
+      lines.push("X-PHARMACY-WORK-END:" + kstToUtcStamp(date, end));
+    } else {
+      lines.push("DTSTART:" + kstToUtcStamp(date, start));
+      lines.push("DTEND:" + kstToUtcStamp(date, end));
+    }
     lines.push("SUMMARY:" + icsEscape(title));
     lines.push("END:VEVENT");
   }
@@ -76,7 +120,7 @@ function buildIcs(db, filterName) {
     if (!nm || (filterName && nm !== filterName)) return;
     const start = toHour24(s.startHour, 10, false, 10);
     const end = toHour24(s.endHour, 20.5, true, start);
-    addEvent(s.id, s.date, start, end, filterName ? "직원" : `직원 ${nm}`);
+    addEvent(s.id, s.date, start, end, filterName ? "직원" : `직원 ${nm}`, true);
   });
 
   lines.push("END:VCALENDAR");
@@ -100,7 +144,8 @@ async function main() {
   (db.employees || []).forEach((e) => {
     if (!e.name || e.status === "resigned") return;
     const safe = encodeURIComponent(e.name);
-    writeFileSync(`ics/${e.name}.ics`, buildIcs(db, e.name), "utf8");
+    const filePath = `ics/${e.name}.ics`;
+    writeFileSync(filePath, buildIcs(db, e.name, readPersonalDisplayOptions(filePath)), "utf8");
     made.push(e.name);
   });
 
