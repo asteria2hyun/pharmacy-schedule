@@ -94,9 +94,20 @@ assert.equal(byId.ten.DESCRIPTION, "실제 근무시간 10:00~22:00 (Asia/Seoul)
 assert.equal(byId.leap["DTEND;VALUE=DATE"], "20280301");
 assert.equal(byId.leap.SUMMARY, "근무 11-8:30");
 assert.equal(byId.noon.SUMMARY, "근무 12-6");
-assert.equal(byId.staff.SUMMARY, "근무(직원) 10:00~20:30");
+assert.equal(byId.staff.SUMMARY, "근무(직원) 10-8:30");
 assert.equal(byId.staff["DTSTART;VALUE=DATE"], "20270103");
 assert.equal(byId.staff["DTEND;VALUE=DATE"], "20270104");
+
+const staffOverrideData = structuredClone(db);
+staffOverrideData.staffSchedules[0].startHour = 12;
+staffOverrideData.staffSchedules[0].endHour = 6.5;
+const staffOverride = runtime(enabled.files, staffOverrideData);
+await staffOverride.api.main();
+const overriddenStaff = events(staffOverride.files[target]).find(event => event.UID === "staff@pharmacy-schedule");
+assert.equal(overriddenStaff.SUMMARY, "근무(직원) 12-6:30");
+assert.equal(overriddenStaff.DESCRIPTION, "실제 근무시간 12:00~18:30 (Asia/Seoul)");
+assert.equal(overriddenStaff["X-PHARMACY-WORK-START"], "20270103T030000Z");
+assert.equal(overriddenStaff["X-PHARMACY-WORK-END"], "20270103T093000Z");
 
 const repeat = runtime(enabled.files);
 await repeat.api.main();

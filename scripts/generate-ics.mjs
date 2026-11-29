@@ -102,7 +102,7 @@ function buildIcs(db, filterName, displayOptions = {}) {
       lines.push("DTEND;VALUE=DATE:" + dateStamp(date, 1));
       lines.push("SEQUENCE:1");
       title = isStaff
-        ? "근무(직원) " + timeLabel(start) + "~" + timeLabel(end)
+        ? "근무(직원) " + shortTimeLabel(start) + "-" + shortTimeLabel(end)
         : "근무 " + shortTimeLabel(start) + "-" + shortTimeLabel(end);
       lines.push("DESCRIPTION:" + icsEscape("실제 근무시간 " + timeLabel(start) + "~" + timeLabel(end) + " (Asia/Seoul)"));
       lines.push("X-PHARMACY-WORK-START:" + kstToUtcStamp(date, start));
