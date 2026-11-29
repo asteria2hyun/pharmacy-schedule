@@ -15,6 +15,7 @@ const db = {
   ],
   schedules: [
     { id: "eight", date: "2027-01-02", pharmacistId: "opted", shiftType: "8pm" },
+    { id: "same-day-other", date: "2027-01-02", pharmacistId: "opted", shiftType: "irregular", startHour: 11, endHour: 7 },
     { id: "ten", date: "2027-12-31", pharmacistId: "opted", shiftType: "10pm" },
     { id: "leap", date: "2028-02-29", pharmacistId: "opted", shiftType: "8pm", startHour: 11, endHour: 8.5 },
     { id: "noon", date: "2027-02-06", pharmacistId: "opted", shiftType: "irregular", startHour: 12, endHour: 6 },
@@ -101,7 +102,7 @@ const repeat = runtime(enabled.files);
 await repeat.api.main();
 assert.deepEqual(repeat.files, enabled.files);
 const updatedData = structuredClone(db);
-updatedData.schedules[1].endHour = 9;
+updatedData.schedules.find(schedule => schedule.id === "ten").endHour = 9;
 const updated = runtime(enabled.files, updatedData);
 await updated.api.main();
 const changed = events(updated.files[target]).find(event => event.UID === "ten@pharmacy-schedule");
@@ -117,4 +118,37 @@ for (const text of [
   await disabled.api.main();
   assert.equal(disabled.files[target], baseline.files[target]);
 }
-console.log("PASS: opt-in isolation, legacy bytes, stable UIDs, original UTC work times, requested titles, exclusive all-day dates, leap/year rollover, repeated generation and real time-change propagation.");
+const externalPrefix = "X-PHARMACY-MANAGED-EXTERNALLY-UID:";
+const externalUids = ["staff@pharmacy-schedule", "eight@pharmacy-schedule", "ten@pharmacy-schedule"];
+const externalHeader = [...externalUids, externalUids[0]].map(uid => externalPrefix + uid).join("\r\n");
+const managedInput = { ...enabled.files, [target]: enabled.files[target].replace(marker + "\r\n", marker + "\r\n" + externalHeader + "\r\n") };
+const managed = runtime(managedInput);
+await managed.api.main();
+const managedEvents = events(managed.files[target]);
+assert.equal(managedEvents.length, before.length - 3);
+assert.deepEqual(managedEvents.map(event => event.UID), after.filter(event => !externalUids.includes(event.UID)).map(event => event.UID));
+assert.ok(managedEvents.some(event => event.UID === "same-day-other@pharmacy-schedule"));
+assert.deepEqual(managed.files[target].split("\r\n").filter(line => line.startsWith(externalPrefix)), externalUids.slice().sort().map(uid => externalPrefix + uid));
+for (const event of managedEvents) {
+  const originalEvent = before.find(item => item.UID === event.UID);
+  assert.equal(event["X-PHARMACY-WORK-START"], originalEvent.DTSTART);
+  assert.equal(event["X-PHARMACY-WORK-END"], originalEvent.DTEND);
+}
+for (const path of Object.keys(enabled.files).filter(path => path !== target)) assert.equal(managed.files[path], enabled.files[path]);
+assert.equal(managed.api.buildIcs(db, "", { allDayWithTime: true, managedExternallyUids: externalUids }), baseline.files["schedule.ics"]);
+const noOpt = runtime({ ...baseline.files, [target]: baseline.files[target].replace("X-WR-TIMEZONE:Asia/Seoul\r\n", "X-WR-TIMEZONE:Asia/Seoul\r\n" + externalHeader + "\r\n") });
+await noOpt.api.main();
+assert.equal(noOpt.files[target], baseline.files[target]);
+const repeatedManaged = runtime(managed.files);
+await repeatedManaged.api.main();
+assert.deepEqual(repeatedManaged.files, managed.files);
+const foldedInput = { ...managed.files, [target]: managed.files[target]
+  .replace("X-PHARMACY-DISPLAY:ALLDAY-WITH-TIME", "X-PHARMACY-DISPLAY:ALLDAY-\r\n WITH-TIME")
+  .replace(externalPrefix + "staff@pharmacy-schedule", externalPrefix + "staff@pharmacy-\r\n\tschedule") };
+const unfolded = runtime(foldedInput);
+await unfolded.api.main();
+assert.deepEqual(unfolded.files, managed.files);
+const legacyWithMetadata = runtime({ ...managed.files, "ics/Legacy.ics": expectedLegacy.replace("X-WR-TIMEZONE:Asia/Seoul\r\n", "X-WR-TIMEZONE:Asia/Seoul\r\n" + externalPrefix + "legacy-shift@pharmacy-schedule\r\n") });
+await legacyWithMetadata.api.main();
+assert.equal(legacyWithMetadata.files["ics/Legacy.ics"], expectedLegacy);
+console.log("PASS: opt-in isolation, legacy bytes, stable UIDs, original UTC work times, requested titles, all-day dates, repeated generation, real time-change propagation and exactly three per-feed UID exclusions without excluding a different UID on the same date.");

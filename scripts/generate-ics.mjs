@@ -39,6 +39,7 @@ function kstToUtcStamp(dateStr, h) {
 }
 
 const ALL_DAY_DISPLAY_MARKER = "X-PHARMACY-DISPLAY:ALLDAY-WITH-TIME";
+const EXTERNAL_UID_HEADER = "X-PHARMACY-MANAGED-EXTERNALLY-UID:";
 
 function readPersonalDisplayOptions(filePath) {
   let existing;
@@ -49,7 +50,11 @@ function readPersonalDisplayOptions(filePath) {
     throw error;
   }
   const header = existing.replace(/\r?\n[ \t]/g, "").split(/\r?\nBEGIN:VEVENT(?:\r?\n|$)/, 1)[0];
-  return { allDayWithTime: header.split(/\r?\n/).includes(ALL_DAY_DISPLAY_MARKER) };
+  const headerLines = header.split(/\r?\n/);
+  return {
+    allDayWithTime: headerLines.includes(ALL_DAY_DISPLAY_MARKER),
+    managedExternallyUids: headerLines.filter((line) => line.startsWith(EXTERNAL_UID_HEADER)).map((line) => line.slice(EXTERNAL_UID_HEADER.length).trim()),
+  };
 }
 
 function dateStamp(dateStr, dayOffset = 0) {
@@ -70,6 +75,9 @@ function shortTimeLabel(hour) {
 
 function buildIcs(db, filterName, displayOptions = {}) {
   const allDayWithTime = Boolean(filterName && displayOptions.allDayWithTime);
+  const managedExternallyUids = new Set(allDayWithTime && Array.isArray(displayOptions.managedExternallyUids)
+    ? displayOptions.managedExternallyUids.filter((uid) => typeof uid === "string" && uid.trim()).map((uid) => uid.trim())
+    : []);
   const empName = {};
   (db.employees || []).forEach((e) => { empName[e.id] = e.name; });
   const lines = [];
@@ -81,10 +89,13 @@ function buildIcs(db, filterName, displayOptions = {}) {
   lines.push("X-WR-CALNAME:" + icsEscape(filterName ? filterName + " 근무" : "약국 근무표"));
   lines.push("X-WR-TIMEZONE:Asia/Seoul");
   if (allDayWithTime) lines.push(ALL_DAY_DISPLAY_MARKER);
+  for (const uid of [...managedExternallyUids].sort()) lines.push(EXTERNAL_UID_HEADER + uid);
 
   function addEvent(uid, date, start, end, title, isStaff = false) {
+    const fullUid = uid + "@pharmacy-schedule";
+    if (managedExternallyUids.has(fullUid)) return;
     lines.push("BEGIN:VEVENT");
-    lines.push("UID:" + uid + "@pharmacy-schedule");
+    lines.push("UID:" + fullUid);
     lines.push("DTSTAMP:" + kstToUtcStamp(date, 0));
     if (allDayWithTime) {
       lines.push("DTSTART;VALUE=DATE:" + dateStamp(date));
