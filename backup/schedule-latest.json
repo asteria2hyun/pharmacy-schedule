@@ -1,17 +1,17 @@
 {
-  "backedUpAt": "2026-11-30T00:26:21.900Z",
-  "sourceVersion": 383,
-  "sourceUpdatedAt": "2026-11-29T05:26:04.275+00:00",
+  "backedUpAt": "2026-12-01T08:34:23.753Z",
+  "sourceVersion": 387,
+  "sourceUpdatedAt": "2026-12-01T01:33:13.952+00:00",
   "note": "비밀번호(authAccounts) 제외. 복원 시 비번은 관리자가 초기화.",
   "counts": {
     "employees": 13,
     "schedules": 3491,
     "staffSchedules": 1645,
-    "swapRequests": 85,
+    "swapRequests": 86,
     "holidays": 22
   },
   "data": {
-    "savedAt": "2026-11-29T05:26:04.274Z",
+    "savedAt": "2026-12-01T01:33:13.942Z",
     "holidays": [
       {
         "id": "holiday-2026-01-01",
@@ -708,11 +708,7 @@
           "2026-08-31",
           "2026-09-18",
           "2026-10-23",
-          "2026-10-30",
-          "2026-11-17",
-          "2026-11-18",
-          "2026-11-19",
-          "2026-11-20"
+          "2026-10-30"
         ],
         "salaryType": "fixed",
         "workEndHour": 8.5,
@@ -5356,7 +5352,7 @@
         "id": "sch-2027-01-16-8pm-2",
         "date": "2027-01-16",
         "shiftType": "8pm",
-        "pharmacistId": "emp-jaehee"
+        "pharmacistId": "emp-yeongju"
       },
       {
         "id": "sch-2027-01-17-10pm-0",
@@ -5368,7 +5364,7 @@
         "id": "sch-2027-01-17-10pm-1",
         "date": "2027-01-17",
         "shiftType": "10pm",
-        "pharmacistId": "emp-yeongju"
+        "pharmacistId": "emp-jaehee"
       },
       {
         "id": "sch-2027-01-18-10pm-1",
@@ -26657,6 +26653,22 @@
         "requesterAssignmentType": "staff",
         "targetOriginalPharmacistId": "emp-bae",
         "requesterOriginalPharmacistId": "emp-yuri"
+      },
+      {
+        "id": "swap-b5c94c36-191e-4c53-89ec-8f3c2dc79fc0",
+        "status": "approved",
+        "targetId": "emp-jaehee",
+        "createdAt": "2026-12-01T01:03:35.497Z",
+        "approvedAt": "2026-12-01T01:33:13.218Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-yeongju",
+        "targetScheduleId": "rx:sch-2027-01-16-8pm-2",
+        "requesterScheduleId": "rx:sch-2027-01-17-10pm-1",
+        "targetAssignmentType": "rx",
+        "requesterAssignmentType": "rx",
+        "targetOriginalPharmacistId": "emp-jaehee",
+        "requesterOriginalPharmacistId": "emp-yeongju"
       }
     ],
     "sharedVersion": 1,
