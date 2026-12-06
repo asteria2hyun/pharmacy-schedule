@@ -1,17 +1,17 @@
 {
-  "backedUpAt": "2026-11-28T01:29:54.373Z",
-  "sourceVersion": 375,
-  "sourceUpdatedAt": "2026-11-26T04:46:17.858+00:00",
+  "backedUpAt": "2026-12-06T00:13:53.382Z",
+  "sourceVersion": 387,
+  "sourceUpdatedAt": "2026-12-01T01:33:13.952+00:00",
   "note": "비밀번호(authAccounts) 제외. 복원 시 비번은 관리자가 초기화.",
   "counts": {
     "employees": 13,
     "schedules": 3491,
     "staffSchedules": 1645,
-    "swapRequests": 81,
+    "swapRequests": 86,
     "holidays": 22
   },
   "data": {
-    "savedAt": "2026-11-26T04:46:17.851Z",
+    "savedAt": "2026-12-01T01:33:13.942Z",
     "holidays": [
       {
         "id": "holiday-2026-01-01",
@@ -708,11 +708,7 @@
           "2026-08-31",
           "2026-09-18",
           "2026-10-23",
-          "2026-10-30",
-          "2026-11-17",
-          "2026-11-18",
-          "2026-11-19",
-          "2026-11-20"
+          "2026-10-30"
         ],
         "salaryType": "fixed",
         "workEndHour": 8.5,
@@ -5356,7 +5352,7 @@
         "id": "sch-2027-01-16-8pm-2",
         "date": "2027-01-16",
         "shiftType": "8pm",
-        "pharmacistId": "emp-jaehee"
+        "pharmacistId": "emp-yeongju"
       },
       {
         "id": "sch-2027-01-17-10pm-0",
@@ -5368,7 +5364,7 @@
         "id": "sch-2027-01-17-10pm-1",
         "date": "2027-01-17",
         "shiftType": "10pm",
-        "pharmacistId": "emp-yeongju"
+        "pharmacistId": "emp-jaehee"
       },
       {
         "id": "sch-2027-01-18-10pm-1",
@@ -26589,6 +26585,90 @@
         "requesterAssignmentType": "rx",
         "targetOriginalPharmacistId": "emp-juna",
         "requesterOriginalPharmacistId": "emp-minji"
+      },
+      {
+        "id": "swap-b2cd67e8-00a0-40de-9454-32e51fbcb380",
+        "type": "coverage",
+        "status": "approved",
+        "targetId": "emp-bae",
+        "createdAt": "2026-11-29T04:55:32.703Z",
+        "approvedAt": "2026-11-29T05:25:39.445Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-yuri",
+        "targetScheduleId": "",
+        "requesterScheduleId": "staff:staff-2027-01-03-0",
+        "targetAssignmentType": "adminCoverage",
+        "requesterAssignmentType": "staff",
+        "targetOriginalPharmacistId": "emp-bae",
+        "requesterOriginalPharmacistId": "emp-yuri"
+      },
+      {
+        "id": "swap-c822c659-7b64-4ab6-88a9-01d08cbe026d",
+        "type": "coverage",
+        "status": "cancelled",
+        "targetId": "emp-bae",
+        "createdAt": "2026-11-29T04:55:34.994Z",
+        "approvedAt": "",
+        "rejectedAt": "",
+        "cancelledAt": "2026-11-29T04:56:11.619Z",
+        "requesterId": "emp-yuri",
+        "targetScheduleId": "",
+        "requesterScheduleId": "staff:staff-2027-01-10-0",
+        "targetAssignmentType": "adminCoverage",
+        "requesterAssignmentType": "staff",
+        "targetOriginalPharmacistId": "emp-bae",
+        "requesterOriginalPharmacistId": "emp-yuri"
+      },
+      {
+        "id": "swap-cfb18feb-3e77-48a2-a205-ebc767750f3f",
+        "type": "coverage",
+        "status": "approved",
+        "targetId": "emp-bae",
+        "createdAt": "2026-11-29T04:55:44.190Z",
+        "approvedAt": "2026-11-29T05:26:02.559Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-yuri",
+        "targetScheduleId": "",
+        "requesterScheduleId": "staff:staff-2027-01-24-0",
+        "targetAssignmentType": "adminCoverage",
+        "requesterAssignmentType": "staff",
+        "targetOriginalPharmacistId": "emp-bae",
+        "requesterOriginalPharmacistId": "emp-yuri"
+      },
+      {
+        "id": "swap-e78c7f21-a63f-49c5-800b-006c2bc66ee3",
+        "type": "coverage",
+        "status": "approved",
+        "targetId": "emp-bae",
+        "createdAt": "2026-11-29T04:56:24.818Z",
+        "approvedAt": "2026-11-29T05:26:03.538Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-yuri",
+        "targetScheduleId": "",
+        "requesterScheduleId": "staff:staff-2027-02-07-0",
+        "targetAssignmentType": "adminCoverage",
+        "requesterAssignmentType": "staff",
+        "targetOriginalPharmacistId": "emp-bae",
+        "requesterOriginalPharmacistId": "emp-yuri"
+      },
+      {
+        "id": "swap-b5c94c36-191e-4c53-89ec-8f3c2dc79fc0",
+        "status": "approved",
+        "targetId": "emp-jaehee",
+        "createdAt": "2026-12-01T01:03:35.497Z",
+        "approvedAt": "2026-12-01T01:33:13.218Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-yeongju",
+        "targetScheduleId": "rx:sch-2027-01-16-8pm-2",
+        "requesterScheduleId": "rx:sch-2027-01-17-10pm-1",
+        "targetAssignmentType": "rx",
+        "requesterAssignmentType": "rx",
+        "targetOriginalPharmacistId": "emp-jaehee",
+        "requesterOriginalPharmacistId": "emp-yeongju"
       }
     ],
     "sharedVersion": 1,
@@ -28895,7 +28975,7 @@
         "id": "staff-2027-01-03-0",
         "date": "2027-01-03",
         "hours": 10.5,
-        "staffId": "emp-yuri"
+        "staffId": "emp-bae"
       },
       {
         "id": "staff-2027-01-03-1",
@@ -29039,7 +29119,7 @@
         "id": "staff-2027-01-24-0",
         "date": "2027-01-24",
         "hours": 10.5,
-        "staffId": "emp-yuri"
+        "staffId": "emp-bae"
       },
       {
         "id": "staff-2027-01-24-1",
@@ -29135,7 +29215,7 @@
         "id": "staff-2027-02-07-0",
         "date": "2027-02-07",
         "hours": 10.5,
-        "staffId": "emp-yuri"
+        "staffId": "emp-bae"
       },
       {
         "id": "staff-2027-02-07-1",
