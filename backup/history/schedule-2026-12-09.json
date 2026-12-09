@@ -1,17 +1,17 @@
 {
-  "backedUpAt": "2026-12-01T08:34:23.753Z",
-  "sourceVersion": 387,
-  "sourceUpdatedAt": "2026-12-01T01:33:13.952+00:00",
+  "backedUpAt": "2026-12-09T03:48:40.999Z",
+  "sourceVersion": 389,
+  "sourceUpdatedAt": "2026-12-09T02:58:34.992+00:00",
   "note": "비밀번호(authAccounts) 제외. 복원 시 비번은 관리자가 초기화.",
   "counts": {
     "employees": 13,
     "schedules": 3491,
     "staffSchedules": 1645,
-    "swapRequests": 86,
+    "swapRequests": 87,
     "holidays": 22
   },
   "data": {
-    "savedAt": "2026-12-01T01:33:13.942Z",
+    "savedAt": "2026-12-09T02:58:34.978Z",
     "holidays": [
       {
         "id": "holiday-2026-01-01",
@@ -4892,7 +4892,7 @@
         "id": "sch-2026-12-10-10pm-1",
         "date": "2026-12-10",
         "shiftType": "10pm",
-        "pharmacistId": "emp-minji"
+        "pharmacistId": "emp-hyeonju"
       },
       {
         "id": "sch-2026-12-10-8pm-2",
@@ -26669,6 +26669,23 @@
         "requesterAssignmentType": "rx",
         "targetOriginalPharmacistId": "emp-jaehee",
         "requesterOriginalPharmacistId": "emp-yeongju"
+      },
+      {
+        "id": "swap-62f2d635-9d61-4eb4-a4a6-d0e9efbc330c",
+        "type": "handoff",
+        "status": "approved",
+        "targetId": "emp-hyeonju",
+        "createdAt": "2026-12-09T02:54:38.398Z",
+        "approvedAt": "2026-12-09T02:58:34.264Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-minji",
+        "targetScheduleId": "",
+        "requesterScheduleId": "rx:sch-2026-12-10-10pm-1",
+        "targetAssignmentType": "handoff",
+        "requesterAssignmentType": "rx",
+        "targetOriginalPharmacistId": "emp-hyeonju",
+        "requesterOriginalPharmacistId": "emp-minji"
       }
     ],
     "sharedVersion": 1,
