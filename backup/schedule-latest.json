@@ -1,17 +1,17 @@
 {
-  "backedUpAt": "2026-12-11T09:16:51.730Z",
-  "sourceVersion": 391,
-  "sourceUpdatedAt": "2026-12-09T05:42:25.53+00:00",
+  "backedUpAt": "2026-12-12T09:44:38.166Z",
+  "sourceVersion": 395,
+  "sourceUpdatedAt": "2026-12-11T09:38:54.613+00:00",
   "note": "비밀번호(authAccounts) 제외. 복원 시 비번은 관리자가 초기화.",
   "counts": {
     "employees": 13,
     "schedules": 3491,
     "staffSchedules": 1645,
-    "swapRequests": 88,
+    "swapRequests": 91,
     "holidays": 22
   },
   "data": {
-    "savedAt": "2026-12-09T05:42:25.522Z",
+    "savedAt": "2026-12-11T09:38:54.608Z",
     "holidays": [
       {
         "id": "holiday-2026-01-01",
@@ -708,7 +708,8 @@
           "2026-08-31",
           "2026-09-18",
           "2026-10-23",
-          "2026-10-30"
+          "2026-10-30",
+          "2027-01-27"
         ],
         "salaryType": "fixed",
         "workEndHour": 8.5,
@@ -26702,6 +26703,48 @@
         "requesterAssignmentType": "rx",
         "targetOriginalPharmacistId": "emp-yeongju",
         "requesterOriginalPharmacistId": "emp-bae"
+      },
+      {
+        "id": "leave-2d626db7-3bf5-4921-a595-f73668ef0b0e",
+        "type": "leave",
+        "status": "approved",
+        "targetId": "emp-bae",
+        "createdAt": "2026-12-11T09:38:38.736Z",
+        "leaveDate": "2027-01-27",
+        "approvedAt": "2026-12-11T09:38:48.825Z",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-subin",
+        "targetScheduleId": "",
+        "requesterScheduleId": ""
+      },
+      {
+        "id": "leave-f7d7408c-a66d-4861-856b-62b19a7fee06",
+        "type": "leave",
+        "status": "pending",
+        "targetId": "emp-bae",
+        "createdAt": "2026-12-11T09:38:45.148Z",
+        "leaveDate": "2027-01-28",
+        "approvedAt": "",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-subin",
+        "targetScheduleId": "",
+        "requesterScheduleId": ""
+      },
+      {
+        "id": "leave-a5ca1720-0005-42ef-aab7-08d76aeb55d1",
+        "type": "leave",
+        "status": "pending",
+        "targetId": "emp-bae",
+        "createdAt": "2026-12-11T09:38:53.394Z",
+        "leaveDate": "2027-01-29",
+        "approvedAt": "",
+        "rejectedAt": "",
+        "cancelledAt": "",
+        "requesterId": "emp-subin",
+        "targetScheduleId": "",
+        "requesterScheduleId": ""
       }
     ],
     "sharedVersion": 1,
