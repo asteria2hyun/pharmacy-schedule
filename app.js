@@ -1,7 +1,7 @@
 (() => {
   // 화면에 보이는 앱 버전. 큰 변화는 앞 숫자, 작은 변화는 뒷 숫자를 올린다(2026-11-04 점주 요청).
   // 배포할 때마다 index.html의 ?v= 와 함께 꼭 올릴 것. 점주가 "내 화면이 새 버전인지"를 이 숫자로 확인한다.
-  const APP_VERSION = "v2.03";
+  const APP_VERSION = "v2.04";
   const STORAGE_KEY = "pharmacy-schedule-secure-obsolete";
   const SESSION_KEY = "pharmacy-schedule-secure-session-v2";
   const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
@@ -43,6 +43,7 @@
   const HOLIDAY_SOURCES = {
     seed: "기본값",
     manual: "관리자 입력",
+    official: "공식 공휴일 자동 반영",
     api: "공공데이터 API",
     import: "가져오기",
   };
@@ -2490,7 +2491,7 @@
     const currentYear = Number(today.slice(0, 4));
     const viewedYear = Number(monthCursor.slice(0, 4));
     const checkYears = new Set([currentYear, viewedYear]);
-    if (today.slice(5) >= "12-01") checkYears.add(currentYear + 1);
+    if (today.slice(5) >= "10-01") checkYears.add(currentYear + 1);
     const missingYears = [...checkYears].filter((year) => year >= currentYear && !db.holidays.some((holiday) => holiday.date.startsWith(`${year}-`))).sort();
     const monthHolidays = db.holidays
       .filter((holiday) => holiday.date.startsWith(monthCursor))
@@ -2522,7 +2523,7 @@
             ? `<div class="list">${monthHolidays.map(renderHolidayItem).join("")}</div>`
             : `<div class="empty-state">이 달에 등록된 공휴일이 없습니다. 일요일은 자동으로 빨간색 표시됩니다.</div>`
         }
-        <p class="item-meta">공휴일과 임시·대체공휴일은 관리자가 등록합니다.</p>
+        <p class="item-meta">매일 공식 달력자료를 확인하며 10월부터 다음 해 공휴일을 반영합니다. 관리자가 직접 추가한 공휴일도 유지됩니다.</p>
       </div>
     `;
   }
