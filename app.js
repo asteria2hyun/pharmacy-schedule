@@ -1,7 +1,7 @@
 (() => {
   // 화면에 보이는 앱 버전. 큰 변화는 앞 숫자, 작은 변화는 뒷 숫자를 올린다(2026-11-04 점주 요청).
   // 배포할 때마다 index.html의 ?v= 와 함께 꼭 올릴 것. 점주가 "내 화면이 새 버전인지"를 이 숫자로 확인한다.
-  const APP_VERSION = "v2.02";
+  const APP_VERSION = "v2.03";
   const STORAGE_KEY = "pharmacy-schedule-secure-obsolete";
   const SESSION_KEY = "pharmacy-schedule-secure-session-v2";
   const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
@@ -586,7 +586,7 @@
         if (remoteSyncStatus !== "공유중") {
           remoteSyncStatus = "공유중";
           remoteSyncErrorShown = false;
-          render();
+          if (!hasDraft()) render();
         }
         return;
       }
@@ -610,7 +610,7 @@
       if (!canApply()) return;
       remoteSyncStatus = "공유확인";
       console.warn("Supabase schedule refresh failed", error);
-      render();
+      if (!hasDraft()) render();
     } finally {
       remoteRefreshInFlight = false;
     }
@@ -1715,12 +1715,12 @@
     const targetOwnerId = request.targetOriginalPharmacistId || request.targetId;
     const leftLabel = isLeave
       ? `${formatFullDate(request.leaveDate)} 연차`
-      : assignmentOptionLabelWithOwner(requesterSchedule, requesterOwnerId, true);
+      : requesterSchedule ? assignmentOptionLabelWithOwner(requesterSchedule, requesterOwnerId, true) : request.requesterWorkDate ? `${formatDate(request.requesterWorkDate)} · ${requester?.name || ""} (삭제된 근무)` : "삭제된 근무";
     const rightLabel = (() => {
       if (isCoverage) return `${target?.name || "배주성"} 직원포지션 대체`;
       if (isLeave) return `${target?.name || "관리자"} 승인`;
       if (isHandoff) return `${target?.name || "받을 근무자"}에게 넘김`;
-      return assignmentOptionLabelWithOwner(targetSchedule, targetOwnerId, true);
+      return targetSchedule ? assignmentOptionLabelWithOwner(targetSchedule, targetOwnerId, true) : request.targetWorkDate ? `${formatDate(request.targetWorkDate)} · ${target?.name || ""} (삭제된 근무)` : "삭제된 근무";
     })();
     const requestTitle = isLeave
       ? "연차 승인 요청"
@@ -1778,7 +1778,7 @@
           actionable
             ? `<div class="button-row" style="margin-top: 10px;">
                 <button class="primary-button" type="button" data-action="approve-request" data-id="${request.id}"${expired ? ' disabled title="근무일이 지났습니다."' : ""}>승인</button>
-                <button class="danger-button" type="button" data-action="reject-request" data-id="${request.id}">거절</button>
+                ${expired ? "" : `<button class="danger-button" type="button" data-action="reject-request" data-id="${request.id}">거절</button>`}
               </div>`
             : ""
         }
@@ -2015,6 +2015,7 @@
   function renderEmployeeAdmin() {
     const employees = db.employees
       .slice()
+      .filter((employee) => employee.id !== "emp-old" || employee.status !== "resigned" || db.schedules.some(item=>item.pharmacistId===employee.id) || db.staffSchedules.some(item=>item.staffId===employee.id) || db.swapRequests.some(item=>item.requesterId===employee.id||item.targetId===employee.id))
       .filter((employee) => isEmployeeVisibleInMonth(employee, monthCursor) || (showResignedEmployees && employee.status === "resigned"))
       .sort((a, b) => {
         if (a.id === "emp-bae") return -1;
@@ -2997,6 +2998,7 @@
     const request = db.swapRequests.find((item) => item.id === id);
     if (!request || request.status !== "pending") return showToast("처리할 수 없는 요청입니다.");
     if (user.role !== "admin" && request.targetId !== user.id) return showToast("상대방만 거절할 수 있습니다.");
+    if (isExpiredPendingWorkRequest(request)) return showToast("근무일이 지난 요청은 요청자가 취소할 수 있습니다.");
     request.status = "rejected";
     request.rejectedAt = nowIso();
     addAudit(user.id, request.type === "leave" ? "연차 승인 요청을 거절했습니다." : "근무 변경 요청을 거절했습니다.");
@@ -3314,16 +3316,7 @@
         ? applyEmployeePatternChange(employee, { skipPast: true, previousPatterns })
         : { attempted: false, added: 0, skipped: 0, removed: 0, updated: 0, startDate: employee.workStartDate };
     const resignationResult = applyEmployeeResignation(employee);
-    if (resignationResult.removed) {
-      for (const request of db.swapRequests) {
-        if (request.status !== "pending" || request.type === "leave") continue;
-        if ([request.requesterScheduleId, request.targetScheduleId].filter(Boolean).some(ref => !getSwapAssignment(ref))) {
-          request.status = "cancelled";
-          request.cancelReason = "퇴사로 자동 취소";
-          request.cancelledAt = nowIso();
-        }
-      }
-    }
+
     employee.firstWorkStartDate = minDate(employee.firstWorkStartDate, findFirstEmployeeWorkDate(employee.id), effectiveStartDate) || effectiveStartDate;
     employee.hireDate = employee.hireDate || employee.firstWorkStartDate;
     addAudit(
@@ -4761,7 +4754,7 @@
   }
 
   function getRequestWorkDates(request) {
-    const dates = [request.leaveDate, getSwapAssignment(request.requesterScheduleId)?.date, getSwapAssignment(request.targetScheduleId)?.date];
+    const dates = [request.leaveDate, getSwapAssignment(request.requesterScheduleId)?.date || request.requesterWorkDate, getSwapAssignment(request.targetScheduleId)?.date || request.targetWorkDate];
     return dates.filter(Boolean);
   }
 
@@ -4839,9 +4832,11 @@
       const weekend = isWeekendDate(schedule.date) || Boolean(schedule.raw?.payAsWeekend);
       const salaryConfig = getSalaryConfigForDate(employee, schedule.date);
       const hourlyRate = salaryConfig.salaryType === "fixed" ? 0 : Number(weekend ? salaryConfig.weekendHourlyRate || 0 : salaryConfig.weekdayHourlyRate || 0);
+      const range = getScheduleTimeRange(schedule.raw,schedule.shiftType);
+      const actualStart = applyNoonOpenStart(range.start,schedule.date);
       return {
         date: schedule.date,
-        label: `${formatDate(schedule.date)} ${schedule.type === "staff" ? "직원근무 " : ""}${getScheduleTimeLabel(schedule.raw,schedule.shiftType)}`,
+        label: `${formatDate(schedule.date)} ${schedule.type === "staff" ? "직원근무 " : ""}${formatHourValue(actualStart)}-${formatHourValue(range.end)}`,
         hours,
         weekend,
         exception: Boolean(schedule.raw?.payAsWeekend),
@@ -4925,7 +4920,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast = "";
-      render();
+      app.querySelector(".toast")?.remove();
     }, 2800);
   }
 
@@ -5014,7 +5009,7 @@
   }
 
   function getRequestRecentTime(request) {
-    return request?.approvedAt || request?.rejectedAt || request?.cancelledAt || request?.createdAt || "";
+    return [request?.approvedAt, request?.rejectedAt, request?.cancelledAt, request?.createdAt].filter(Boolean).sort().at(-1) || "";
   }
 
   // 근무 변경 목록을 '근무 날짜가 가까운 순(가장 이른 날짜가 맨 위)'으로 정렬한다.
