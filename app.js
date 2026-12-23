@@ -1,7 +1,7 @@
 (() => {
   // 화면에 보이는 앱 버전. 큰 변화는 앞 숫자, 작은 변화는 뒷 숫자를 올린다(2026-11-04 점주 요청).
   // 배포할 때마다 index.html의 ?v= 와 함께 꼭 올릴 것. 점주가 "내 화면이 새 버전인지"를 이 숫자로 확인한다.
-  const APP_VERSION = "v2.01";
+  const APP_VERSION = "v2.02";
   const STORAGE_KEY = "pharmacy-schedule-secure-obsolete";
   const SESSION_KEY = "pharmacy-schedule-secure-session-v2";
   const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
@@ -2038,7 +2038,7 @@
             <span>입사일</span>
             <input class="input" name="hireDate" type="date" value="${adminSelectedDate}" />
           </label>
-          <div class="notice full">신규 직원은 무작위 임시 비밀번호를 발급받습니다. 첫 로그인 때 본인이 새 비밀번호를 설정합니다.</div>
+          <div class="notice full">신규 직원 초기비밀번호는 1111로 설정됩니다. 첫 로그인 때 본인이 새 비밀번호를 설정합니다.</div>
           ${issuedPasswordNotice ? `<div class="notice password-notice full"><span>최근 발급 비밀번호</span><strong>${escapeHtml(issuedPasswordNotice)}</strong></div>` : ""}
           <label class="field">
             <span>구분</span>
@@ -3202,7 +3202,7 @@
     }
     const roleKind = normalizeRoleKind(data.roleKind, "pharmacist");
     const roleInfo = roleKindToRoleInfo(roleKind);
-    const temporaryPassword = generateTemporaryPassword();
+    const temporaryPassword = "1111";
     const employee = {
       id: makeId("emp"),
       name: String(data.name || "").trim(),
