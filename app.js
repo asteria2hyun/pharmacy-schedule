@@ -1,7 +1,7 @@
 (() => {
   // 화면에 보이는 앱 버전. 큰 변화는 앞 숫자, 작은 변화는 뒷 숫자를 올린다(2026-11-04 점주 요청).
   // 배포할 때마다 index.html의 ?v= 와 함께 꼭 올릴 것. 점주가 "내 화면이 새 버전인지"를 이 숫자로 확인한다.
-  const APP_VERSION = "v2.00";
+  const APP_VERSION = "v2.01";
   const STORAGE_KEY = "pharmacy-schedule-secure-obsolete";
   const SESSION_KEY = "pharmacy-schedule-secure-session-v2";
   const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
@@ -407,6 +407,7 @@
   document.addEventListener("submit", handleSubmit);
   document.addEventListener("click", handleClick);
   document.addEventListener("change", handleChange);
+  document.addEventListener("input", event => { if (app.contains(event.target) && event.target.matches("input,textarea")) event.target.dataset.unsavedInput = "true"; });
   window.addEventListener("storage", handleStorageSync);
   window.addEventListener("focus", () => {
     syncDbFromStorage();
@@ -564,9 +565,15 @@
 
   async function refreshRemoteScheduleState() {
     if (!remoteSyncReady || remoteSyncInFlight || remoteRefreshInFlight || remoteSyncTimer || pendingRemotePayloadSnapshot) return;
-    if (app.contains(document.activeElement) && document.activeElement.matches("input, select, textarea")) return;
-    const hasDraft = () => Array.from(app.querySelectorAll("input, textarea, select")).some(field => field.type === "checkbox" || field.type === "radio" ? field.checked !== field.defaultChecked : field.tagName === "SELECT" ? Array.from(field.options).some(option => option.selected !== option.defaultSelected && field.options[0].defaultSelected) : field.value !== field.defaultValue);
-    if (hasDraft()) return;
+    const hasDraft = () => Boolean(app.querySelector("[data-unsaved-input]")) || (app.contains(document.activeElement) && document.activeElement.matches("input, select, textarea"));
+    const markDeferred = () => {
+      const header = app.querySelector(".topbar");
+      if (!header || header.querySelector(".sync-deferred")) return;
+      const notice = document.createElement("span");
+      notice.className = "sync-deferred item-meta";
+      notice.textContent = "다른 기기에서 변경됨, 입력을 마치면 반영됩니다.";
+      header.append(notice);
+    };
     remoteRefreshInFlight = true;
     const initialVersion = lastRemoteVersion;
     const initialUpdatedAt = lastRemoteUpdatedAt;
@@ -583,11 +590,12 @@
         }
         return;
       }
+      if (hasDraft()) { markDeferred(); return; }
       const row = await fetchRemoteScheduleRow();
       if (!row || !hasRemoteSharedState(row.data) || !canApply()) return;
       const snapshot = getSharedDataSnapshot(row.data);
       if (snapshot === lastRemotePayloadSnapshot && row.updated_at === lastRemoteUpdatedAt) return;
-      if (hasDraft() || (app.contains(document.activeElement) && document.activeElement.matches("input, select, textarea"))) { showToast("다른 기기에서 변경됨. 입력을 마치면 반영됩니다."); return; }
+      if (hasDraft()) { markDeferred(); return; }
       applyRemoteSharedState(row.data);
       lastRemoteUpdatedAt = row.updated_at || "";
       lastRemoteVersion = typeof row.version === "number" ? row.version : lastRemoteVersion;
@@ -1676,7 +1684,7 @@
     return `
       <div class="panel">
         <h2>✅ 확정된 근무 변경${requests.length ? ` <span class="count-badge">${requests.length}</span>` : ""}</h2>
-        <p class="item-meta">오늘 이후 확정된 교환·넘기기·대체를 가까운 날짜순으로 모두 표시합니다.</p>
+        <p class="item-meta">오늘 이후 확정된 교환·넘기기·대체 및 관리자 변경 내역을 표시합니다.</p>
         ${
           requests.length
             ? `<div class="list">${requests.map((request) => renderRequestCard(request, user, false, true)).join("")}</div>`
@@ -2692,6 +2700,7 @@
     if (!app.contains(event.target)) return;
     if (getCurrentUser()?.viewOnly) return; // 옵저버는 조회 전용: 폼 상태 변경도 막는다.
     if (event.target.matches("[data-admin-work-date]")) { event.target.closest("form").elements[event.target.dataset.adminWorkDate].innerHTML = adminAssignmentOptions(event.target.value); return; }
+    if (event.target.matches("input,select,textarea")) event.target.dataset.unsavedInput = "true";
     if (event.target.matches('[name="roleKind"]')) {
       syncRoleKindFields(event.target.closest("[data-role-kind]"));
       return;
@@ -4711,7 +4720,7 @@
   function getVisibleCompletedWorkChanges() {
     return db.swapRequests
       .filter(isCompletedWorkChange)
-      .filter((request) => !isPastRequestByWorkDate(request))
+      .filter((request) => !isPastRequestByWorkDate(request) || ["admin-swap","admin-handoff"].includes(request.type))
       .filter((request) => !isRequestScheduleDeleted(request));
   }
 
@@ -4832,7 +4841,7 @@
       const hourlyRate = salaryConfig.salaryType === "fixed" ? 0 : Number(weekend ? salaryConfig.weekendHourlyRate || 0 : salaryConfig.weekdayHourlyRate || 0);
       return {
         date: schedule.date,
-        label: assignmentOptionLabel(schedule),
+        label: `${formatDate(schedule.date)} ${schedule.type === "staff" ? "직원근무 " : ""}${getScheduleTimeLabel(schedule.raw,schedule.shiftType)}`,
         hours,
         weekend,
         exception: Boolean(schedule.raw?.payAsWeekend),
