@@ -1,7 +1,7 @@
 (() => {
   // 화면에 보이는 앱 버전. 큰 변화는 앞 숫자, 작은 변화는 뒷 숫자를 올린다(2026-11-04 점주 요청).
   // 배포할 때마다 index.html의 ?v= 와 함께 꼭 올릴 것. 점주가 "내 화면이 새 버전인지"를 이 숫자로 확인한다.
-  const APP_VERSION = "v2.05";
+  const APP_VERSION = "v2.06";
   const STORAGE_KEY = "pharmacy-schedule-secure-obsolete";
   const SESSION_KEY = "pharmacy-schedule-secure-session-v2";
   const SUPABASE_URL = "https://seqefputbjlxjyvloywk.supabase.co";
@@ -118,6 +118,7 @@
 
   // Browser transport for the isolated security test server.
   const SECURE_ENDPOINT = `${SUPABASE_URL}/functions/v1/schedule-secure-api`;
+  const WIDGET_REVOKE_ENDPOINT = `${SUPABASE_URL}/functions/v1/schedule-widget-revoke`;
   const COMPAT_LOGIN_ENDPOINT = `${SUPABASE_URL}/functions/v1/schedule-secure-login`;
   const missingMonths = new Set();
   let actionInFlight = false;
@@ -224,15 +225,15 @@
     installAuth(token, loginId);
   }
 
-  async function secureRequest(body, retried = false) {
+  async function secureRequest(body, retried = false, endpoint = SECURE_ENDPOINT) {
     if (!secureAuth?.access_token) throw new Error("로그인이 필요합니다.");
-    const response = await fetch(SECURE_ENDPOINT, {
+    const response = await fetch(endpoint, {
       method: "POST", headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${secureAuth.access_token}`, "Content-Type": "application/json" },
       body: JSON.stringify(body), cache: "no-store",
     });
     if (response.status === 401 && !retried) {
       await authToken({ refresh_token: secureAuth.refresh_token }, "refresh_token");
-      return secureRequest(body, true);
+      return secureRequest(body, true, endpoint);
     }
     const payload = await response.json();
     if (response.status === 409) return { stale: true, ...payload };
@@ -359,7 +360,7 @@
     if (getCurrentUser()?.viewOnly) return "";
     const notice = shareNotice?.employeeId === employeeId
       ? `<label class="field"><span>${escapeHtml(shareNotice.label)}</span><input class="input" readonly value="${escapeAttr(shareNotice.url)}" /></label><button class="secondary-button" data-action="copy-share" type="button">주소 복사</button>` : "";
-    return `<div class="panel"><h2>개인 구독 주소</h2><div class="button-row"><button class="secondary-button" type="button" data-action="issue-share" data-scope="calendar" data-id="${escapeAttr(employeeId)}">개인 캘린더 주소 발급</button><button class="secondary-button" type="button" data-action="issue-share" data-scope="widget" data-id="${escapeAttr(employeeId)}">위젯 주소 발급</button>${allCalendar ? `<button class="secondary-button" type="button" data-action="issue-share" data-scope="calendar-all" data-id="${escapeAttr(employeeId)}">전체 캘린더 주소 발급</button>` : ""}</div>${notice}<p class="item-meta">발급한 주소는 본인만 보관해 주세요.</p></div>`;
+    return `<div class="panel"><h2>개인 구독 주소</h2><div class="button-row"><button class="secondary-button" type="button" data-action="issue-share" data-scope="calendar" data-id="${escapeAttr(employeeId)}">개인 캘린더 주소 발급</button><button class="secondary-button" type="button" data-action="issue-share" data-scope="widget" data-id="${escapeAttr(employeeId)}">위젯 주소 발급</button><button class="secondary-button" type="button" data-action="revoke-widgets" data-id="${escapeAttr(employeeId)}">위젯 연결 모두 끊기</button>${allCalendar ? `<button class="secondary-button" type="button" data-action="issue-share" data-scope="calendar-all" data-id="${escapeAttr(employeeId)}">전체 캘린더 주소 발급</button>` : ""}</div>${notice}<p class="item-meta">발급한 주소는 본인만 보관해 주세요. 폰을 잃어버렸다면 위젯 연결을 모두 끊고 새로 발급하세요.</p></div>`;
   }
 
   async function issueSecureShare(employeeId, scope) {
@@ -368,6 +369,17 @@
       const url = scope === "widget" ? new URL(`widget.html#token=${result.token}`, location.href).href : result.url;
       shareNotice = { employeeId, url, label: scope === "widget" ? "비밀 위젯 주소" : "비밀 캘린더 주소" };
       render();
+    } catch (error) { showToast(error.message); }
+  }
+
+  async function revokeWidgets(employeeId) {
+    const own = employeeId === getCurrentUser()?.id;
+    const owner = own ? "내" : `${getEmployee(employeeId)?.name || "직원"}님의`;
+    if (!window.confirm(`${owner} 위젯 연결을 모두 끊을까요? 폰에서 위젯을 다시 쓰려면 주소를 새로 발급해야 합니다. 캘린더 구독은 그대로 유지됩니다.`)) return;
+    try {
+      const result = await secureRequest({ employeeId }, false, WIDGET_REVOKE_ENDPOINT);
+      if (shareNotice?.employeeId === employeeId && shareNotice.label === "비밀 위젯 주소") { shareNotice = null; render(); }
+      showToast(result.removed ? `위젯 연결 ${result.removed}개를 끊었습니다.` : "연결된 위젯이 없습니다.");
     } catch (error) { showToast(error.message); }
   }
 
@@ -2667,6 +2679,7 @@
     if (!user) return;
     if (user.viewOnly) return showToast("옵저버는 조회 전용입니다.");
     if (action === "issue-share") return issueSecureShare(id, actionButton.dataset.scope);
+    if (action === "revoke-widgets") return revokeWidgets(id);
     if (action === "copy-share" && shareNotice) return navigator.clipboard?.writeText(shareNotice.url).then(() => showToast("주소를 복사했습니다.")).catch(() => showToast("주소를 직접 복사해주세요."));
     if (action === "approve-request") return sendSecureAction("approve-request", { id });
     if (action === "reject-request") return sendSecureAction("reject-request", { id });
